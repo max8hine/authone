@@ -1,0 +1,42 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "authone",
+  "workers_dev": true,
+  "preview_urls": false,
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-07",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "traces": { "enabled": true }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "authone",
+      "database_id": "74e0029c-f9cd-40df-8abe-937e1e73074a",
+      "migrations_dir": "db/migrations"
+    }
+  ],
+  "vars": {
+    "BETTER_AUTH_URL": "https://authone.maxshine.workers.dev",
+    "TRUSTED_ORIGINS": "https://thelight.nz,https://www.thelight.nz"
+  },
+  "env": {
+    "staging": {
+      "name": "authone-staging",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "authone-staging",
+          "database_id": "0a3dbfc3-43bc-4088-abcc-a2c0bf6bfd22",
+          "migrations_dir": "db/migrations"
+        }
+      ],
+      "vars": {
+        "BETTER_AUTH_URL": "https://authone-staging.maxshine.workers.dev",
+        "TRUSTED_ORIGINS": "https://thelight.nz,https://www.thelight.nz,https://*.the-light.maxshine.workers.dev,http://localhost:3000,http://127.0.0.1:3000"
+      }
+    }
+  }
+}

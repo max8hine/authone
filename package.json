@@ -1,0 +1,24 @@
+{
+  "name": "authone",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy:prod": "wrangler deploy",
+    "deploy:staging": "wrangler deploy --env staging",
+    "typecheck": "tsc --noEmit",
+    "cf-typegen": "wrangler types",
+    "db:migrate:local": "node db/migrate.ts local",
+    "db:migrate:staging": "node db/migrate.ts staging",
+    "db:migrate:prod": "node db/migrate.ts remote"
+  },
+  "dependencies": {
+    "better-auth": "1.7.18",
+    "hono": "^4.13.17"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.158.0"
+  }
+}
