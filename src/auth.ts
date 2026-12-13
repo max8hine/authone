@@ -1,5 +1,8 @@
 import { betterAuth } from "better-auth";
 import { emailOTP } from "better-auth/plugins";
+import { sendResendOtpEmail } from "./email";
+
+const DEFAULT_EMAIL_FROM = "AuthOne <onboarding@resend.dev>";
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const PRIVATE_LAN_ORIGIN = /^http:\/\/(?:192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(?::\d+)?$/;
@@ -60,8 +63,17 @@ export function createAuth(env: Env, request: Request) {
         allowedAttempts: 5,
         rateLimit: { window: 60, max: 3 },
         async sendVerificationOTP({ email, otp, type }) {
-          // Local/staging fallback until an email provider (e.g. Cloudflare Email Sending) is wired
-          console.log(`[AuthOne] ${type} OTP for ${email}: ${otp}`);
+          const apiKey = env.RESEND_API_KEY?.trim();
+          if (!apiKey) {
+            if (isLocalRequest) {
+              console.log(`[AuthOne] ${type} OTP for ${email}: ${otp}`);
+              return;
+            }
+            throw new Error("RESEND_API_KEY is not configured");
+          }
+
+          const from = env.EMAIL_FROM?.trim() || DEFAULT_EMAIL_FROM;
+          await sendResendOtpEmail({ apiKey, from, to: email, otp, type });
         },
       }),
     ],
