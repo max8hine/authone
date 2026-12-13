@@ -2,3 +2,9 @@
 node_modules
 .wrangler
 db/state
+
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+.cloudflare/
