@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => {
 						? "https://thelight.nz,https://www.thelight.nz,https://*.the-light.maxshine.workers.dev,http://localhost:3000,http://127.0.0.1:3000"
 						: "https://thelight.nz,https://www.thelight.nz",
 				),
-				// Change to e.g. "The Light <no-reply@thelight.nz>" once thelight.nz is verified in Resend
+				// Default sender for AuthOne itself; per-app senders will come from the apps registry
 				EMAIL_FROM: bindings.text("AuthOne <onboarding@resend.dev>"),
 				BETTER_AUTH_SECRET: bindings.secret(),
 				RESEND_API_KEY: bindings.secret(),
