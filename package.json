@@ -2,6 +2,27 @@
   "name": "authone",
   "version": "0.1.0",
   "description": "Reusable Better Auth + Cloudflare D1 + Resend authentication library for Cloudflare Workers",
+  "license": "MIT",
+  "author": "maxshine",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/max8hine/authone.git"
+  },
+  "homepage": "https://github.com/max8hine/authone#readme",
+  "bugs": {
+    "url": "https://github.com/max8hine/authone/issues"
+  },
+  "keywords": [
+    "auth",
+    "better-auth",
+    "cloudflare-workers",
+    "d1",
+    "resend",
+    "otp"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "private": false,
   "type": "module",
   "exports": {
@@ -18,6 +39,7 @@
   "files": [
     "dist",
     "db/migrations",
+    "LICENSE",
     "README.md"
   ],
   "scripts": {

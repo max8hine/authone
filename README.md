@@ -37,6 +37,22 @@ export default {
 };
 ```
 
+For lower-level access to Better Auth's `auth.api` or custom middleware, call `createAuth(config, request)` directly.
+
+### Configuration (`AuthOneConfig`)
+
+- `db` *(required)*: App's Cloudflare D1 binding (`env.DB`).
+- `secret` *(required)*: Signing secret for Better Auth sessions and tokens (`env.BETTER_AUTH_SECRET`).
+- `baseURL`: Canonical public origin for non-local requests (defaults to the incoming request origin).
+- `trustedOrigins`: Allowed browser origins (array or comma-separated string).
+- `allowLocalDev`: Automatically allow `localhost`, `127.0.0.1`, `[::1]`, and private LAN IP origins on local hosts (default: `true`).
+- `appName`: Display name used in OTP emails and local dev logs.
+- `basePath`: Auth route prefix (default: `"/api/auth"`).
+- `email`: `{ resendApiKey?, from?, replyTo?, sendVerificationOTP? }`. Note: `email.from` is required whenever `email.resendApiKey` is set.
+- `emailAndPassword`: `{ enabled?: boolean; minPasswordLength?: number }` (defaults: `true`, `8`).
+- `emailOTP`: `{ enabled?, otpLength?, expiresIn?, allowedAttempts?, rateLimit? }`.
+- `protectCrossSiteRequests`: Block non-`GET` requests whose `Sec-Fetch-Site` is not `same-origin` or `same-site` in `handleAuthRequest` (default: `true`).
+
 ### Local development behavior
 
 - When running on `localhost`, `127.0.0.1`, `[::1]`, or a private LAN IP (`allowLocalDev: true`, default):
@@ -50,3 +66,9 @@ export default {
 - `pnpm run check` — typecheck, run tests, and build `dist/`
 - `pnpm run test` — run Vitest suite
 - `pnpm run build` — emit ESM + `.d.ts` files to `dist/`
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) and [SECURITY.md](./SECURITY.md) for contribution and vulnerability disclosure guidelines.
+
+## License
+
+[MIT](./LICENSE)
