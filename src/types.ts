@@ -34,7 +34,7 @@ export interface SendOtpEmailParams {
 export interface AuthOneEmailConfig {
   /** Resend API key (`env.RESEND_API_KEY`). If omitted on local dev requests, OTP codes log to console instead of failing. */
   resendApiKey?: string;
-  /** Verified sender header, e.g. `"The Light <no-reply@thelight.nz>"`. Required whenever `resendApiKey` is set. */
+  /** Verified sender header, e.g. `"My App <no-reply@myapp.com>"`. Required whenever `resendApiKey` is set. */
   from?: string;
   /** Optional `Reply-To` address included on outgoing emails. */
   replyTo?: string;
@@ -48,7 +48,7 @@ export interface AuthOneConfig {
   /** Signing secret for Better Auth sessions and tokens (`env.BETTER_AUTH_SECRET`). */
   secret: string;
   /**
-   * Canonical public origin in non-local environments (for example `"https://thelight.nz"`).
+   * Canonical public origin in non-local environments (for example `"https://myapp.com"`).
    * When omitted, falls back to the incoming request origin.
    */
   baseURL?: string;

@@ -107,7 +107,7 @@ describe("migrations and helpers", () => {
     expect(isLocalHostname("192.168.1.42")).toBe(true);
     expect(isLocalHostname("10.0.0.8")).toBe(true);
     expect(isLocalHostname("172.16.0.1")).toBe(true);
-    expect(isLocalHostname("thelight.nz")).toBe(false);
+    expect(isLocalHostname("myapp.example")).toBe(false);
     expect(isLocalHostname("172.32.0.1")).toBe(false);
   });
 
@@ -128,18 +128,18 @@ describe("handleAuthRequest HTTP guards", () => {
   });
 
   test("blocks cross-site POST requests via Sec-Fetch-Site", async () => {
-    const req = new Request("https://thelight.nz/api/auth/sign-in/email", {
+    const req = new Request("https://myapp.example/api/auth/sign-in/email", {
       method: "POST",
       headers: { "Sec-Fetch-Site": "cross-site", "Content-Type": "application/json" },
       body: JSON.stringify({ email: "a@b.com", password: "1234" }),
     });
-    const res = await handleAuthRequest(req, makeConfig({ trustedOrigins: ["https://thelight.nz"] }));
+    const res = await handleAuthRequest(req, makeConfig({ trustedOrigins: ["https://myapp.example"] }));
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ code: "FORBIDDEN", message: "Cross-site auth request blocked." });
   });
 
   test("returns 503 AUTH_UNCONFIGURED when secret is missing", async () => {
-    const req = new Request("https://thelight.nz/api/auth/get-session", { method: "GET" });
+    const req = new Request("https://myapp.example/api/auth/get-session", { method: "GET" });
     const res = await handleAuthRequest(req, makeConfig({ secret: "   " }));
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ code: "AUTH_UNCONFIGURED", message: "Auth service is not configured." });
@@ -185,16 +185,16 @@ describe("Better Auth + D1 end-to-end flows", () => {
 
   test("uses Secure cookies on HTTPS origins", async () => {
     const config = makeConfig({
-      baseURL: "https://thelight.nz",
-      trustedOrigins: ["https://thelight.nz", "https://www.thelight.nz"],
+      baseURL: "https://myapp.example",
+      trustedOrigins: ["https://myapp.example", "https://www.myapp.example"],
     });
 
     const signUpRes = await handleAuthRequest(
-      new Request("https://thelight.nz/api/auth/sign-up/email", {
+      new Request("https://myapp.example/api/auth/sign-up/email", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Origin: "https://thelight.nz",
+          Origin: "https://myapp.example",
           "Sec-Fetch-Site": "same-origin",
         },
         body: JSON.stringify({ name: "Reader", email: "https@example.com", password: "1234" }),
@@ -219,20 +219,20 @@ describe("Better Auth + D1 end-to-end flows", () => {
     });
 
     const config = makeConfig({
-      appName: "The Light",
-      baseURL: "https://thelight.nz",
-      trustedOrigins: ["https://thelight.nz"],
+      appName: "My App",
+      baseURL: "https://myapp.example",
+      trustedOrigins: ["https://myapp.example"],
       email: {
         resendApiKey: "re_test_123",
-        from: "The Light <no-reply@thelight.nz>",
-        replyTo: "support@thelight.nz",
+        from: "My App <no-reply@myapp.example>",
+        replyTo: "support@myapp.example",
       },
     });
 
     const sendRes = await handleAuthRequest(
-      new Request("https://thelight.nz/api/auth/email-otp/send-verification-otp", {
+      new Request("https://myapp.example/api/auth/email-otp/send-verification-otp", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Origin: "https://thelight.nz" },
+        headers: { "Content-Type": "application/json", Origin: "https://myapp.example" },
         body: JSON.stringify({ email: "otp@example.com", type: "sign-in" }),
       }),
       config,
@@ -240,17 +240,17 @@ describe("Better Auth + D1 end-to-end flows", () => {
     expect(sendRes.status).toBe(200);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(sentPayload).toMatchObject({
-      from: "The Light <no-reply@thelight.nz>",
-      reply_to: "support@thelight.nz",
+      from: "My App <no-reply@myapp.example>",
+      reply_to: "support@myapp.example",
       to: ["otp@example.com"],
     });
-    expect(String(sentPayload?.["html"])).toContain("The Light");
+    expect(String(sentPayload?.["html"])).toContain("My App");
     expect(capturedOtp).toMatch(/^\d{6}$/);
 
     const verifyRes = await handleAuthRequest(
-      new Request("https://thelight.nz/api/auth/sign-in/email-otp", {
+      new Request("https://myapp.example/api/auth/sign-in/email-otp", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Origin: "https://thelight.nz" },
+        headers: { "Content-Type": "application/json", Origin: "https://myapp.example" },
         body: JSON.stringify({ email: "otp@example.com", otp: capturedOtp }),
       }),
       config,
@@ -262,7 +262,7 @@ describe("Better Auth + D1 end-to-end flows", () => {
 
   test("logs OTP locally when resendApiKey is omitted on localhost, and rejects missing sender when apiKey is set", async () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    const localConfig = makeConfig({ appName: "The Light" });
+    const localConfig = makeConfig({ appName: "My App" });
 
     const localRes = await handleAuthRequest(
       new Request("http://localhost:3000/api/auth/email-otp/send-verification-otp", {
@@ -273,18 +273,18 @@ describe("Better Auth + D1 end-to-end flows", () => {
       localConfig,
     );
     expect(localRes.status).toBe(200);
-    expect(logSpy).toHaveBeenCalledWith(expect.stringMatching(/^\[The Light\] sign-in OTP for local@example\.com: \d{6}$/));
+    expect(logSpy).toHaveBeenCalledWith(expect.stringMatching(/^\[My App\] sign-in OTP for local@example\.com: \d{6}$/));
 
     const missingFromConfig = makeConfig({
-      baseURL: "https://thelight.nz",
-      trustedOrigins: ["https://thelight.nz"],
+      baseURL: "https://myapp.example",
+      trustedOrigins: ["https://myapp.example"],
       email: { resendApiKey: "re_test_123" },
     });
     await expect(
       handleAuthRequest(
-        new Request("https://thelight.nz/api/auth/email-otp/send-verification-otp", {
+        new Request("https://myapp.example/api/auth/email-otp/send-verification-otp", {
           method: "POST",
-          headers: { "Content-Type": "application/json", Origin: "https://thelight.nz" },
+          headers: { "Content-Type": "application/json", Origin: "https://myapp.example" },
           body: JSON.stringify({ email: "prod@example.com", type: "sign-in" }),
         }),
         missingFromConfig,
