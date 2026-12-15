@@ -4,6 +4,14 @@ Reusable authentication library built on [Better Auth](https://www.better-auth.c
 
 ## Install
 
+Pin a tagged release (recommended):
+
+```bash
+pnpm add github:max8hine/authone#v0.1.0
+```
+
+Or track `main`:
+
 ```bash
 pnpm add github:max8hine/authone
 ```
