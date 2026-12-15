@@ -1,12 +1,4 @@
-export type OtpEmailType = "sign-in" | "email-verification" | "forget-password" | "change-email";
-
-export interface SendOtpEmailParams {
-  apiKey: string;
-  from: string;
-  to: string;
-  otp: string;
-  type: OtpEmailType;
-}
+import type { OtpEmailType, SendOtpEmailParams } from "./types.js";
 
 const RESEND_API_URL = "https://api.resend.com/emails";
 
@@ -49,14 +41,32 @@ function getOtpCopy(type: OtpEmailType): { subject: string; heading: string; int
 }
 
 /**
- * Sends a 6-digit verification code via Resend's HTTP REST API (no SDK required).
+ * Sends a verification OTP email via Resend's HTTP REST API (no SDK required).
  */
-export async function sendResendOtpEmail({ apiKey, from, to, otp, type }: SendOtpEmailParams): Promise<void> {
+export async function sendResendOtpEmail({
+  apiKey,
+  from,
+  replyTo,
+  to,
+  otp,
+  type,
+  appName,
+}: SendOtpEmailParams): Promise<void> {
+  const trimmedFrom = from.trim();
+  if (!trimmedFrom) {
+    throw new Error("AuthOne: email.from must be a non-empty sender address");
+  }
+
   const { subject, heading, intro } = getOtpCopy(type);
   const safeOtp = escapeHtml(otp);
+  const safeApp = appName?.trim();
+  const brandLine = safeApp
+    ? `<p style="margin:0 0 8px;font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#64748b;">${escapeHtml(safeApp)}</p>`
+    : "";
 
   const html = [
     `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:460px;margin:0 auto;padding:24px;color:#0f172a;">`,
+    brandLine,
     `<h2 style="margin:0 0 12px;font-size:20px;font-weight:600;">${escapeHtml(heading)}</h2>`,
     `<p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#334155;">${escapeHtml(intro)}</p>`,
     `<div style="margin:0 0 20px;padding:16px;border-radius:12px;background:#f1f5f9;text-align:center;font-size:28px;font-weight:700;letter-spacing:0.28em;color:#0f172a;">${safeOtp}</div>`,
@@ -64,7 +74,19 @@ export async function sendResendOtpEmail({ apiKey, from, to, otp, type }: SendOt
     `</div>`,
   ].join("");
 
-  const text = `${heading}\n\n${intro}\n\nCode: ${otp}\n\nThis code expires in 5 minutes. If you didn't request it, you can ignore this email.`;
+  const textPrefix = safeApp ? `${safeApp} — ` : "";
+  const text = `${textPrefix}${heading}\n\n${intro}\n\nCode: ${otp}\n\nThis code expires in 5 minutes. If you didn't request it, you can ignore this email.`;
+
+  const payload: Record<string, unknown> = {
+    from: trimmedFrom,
+    to: [to],
+    subject: `${otp} — ${subject}`,
+    html,
+    text,
+  };
+  if (replyTo?.trim()) {
+    payload.reply_to = replyTo.trim();
+  }
 
   const response = await fetch(RESEND_API_URL, {
     method: "POST",
@@ -72,18 +94,13 @@ export async function sendResendOtpEmail({ apiKey, from, to, otp, type }: SendOt
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      from,
-      to: [to],
-      subject: `${otp} — ${subject}`,
-      html,
-      text,
-    }),
+    body: JSON.stringify(payload),
   });
 
   if (!response.ok) {
     const errorText = await response.text().catch(() => "");
-    console.error(`[AuthOne] Resend API failed (${response.status}): ${errorText}`);
+    const logLabel = safeApp || "AuthOne";
+    console.error(`[${logLabel}] Resend API failed (${response.status}): ${errorText}`);
     throw new Error(`Failed to send verification email (${response.status})`);
   }
 }

@@ -1,28 +1,37 @@
 {
   "name": "authone",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Reusable Better Auth + Cloudflare D1 + Resend authentication library for Cloudflare Workers",
+  "private": false,
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./migrations": {
+      "types": "./dist/migrations.d.ts",
+      "import": "./dist/migrations.js"
+    },
+    "./migrations/0001_better_auth.sql": "./db/migrations/0001_better_auth.sql"
+  },
+  "files": [
+    "dist",
+    "db/migrations",
+    "README.md"
+  ],
   "scripts": {
-    "dev": "cf dev",
-    "build": "cf build",
-    "build:staging": "cf build --mode staging",
-    "deploy:prod": "cf deploy",
-    "deploy:staging": "cf deploy --mode staging",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "cf-typegen": "cf workers types",
-    "db:migrate:local": "cf d1 migrations apply 74e0029c-f9cd-40df-8abe-937e1e73074a --local --dir db/migrations",
-    "db:migrate:staging": "cf d1 migrations apply 0a3dbfc3-43bc-4088-abcc-a2c0bf6bfd22 --dir db/migrations",
-    "db:migrate:prod": "cf d1 migrations apply 74e0029c-f9cd-40df-8abe-937e1e73074a --dir db/migrations"
+    "test": "vitest run",
+    "check": "pnpm run typecheck && pnpm run test && pnpm run build"
   },
   "dependencies": {
-    "better-auth": "1.7.18",
-    "hono": "^4.13.17"
+    "better-auth": "1.7.18"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.0.3",
     "@types/node": "^24.0.0",
-    "cf": "^1.1.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "vitest": "^4.1.0"
   }
 }
