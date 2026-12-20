@@ -5,6 +5,8 @@ export { BETTER_AUTH_CORE_SQL } from "./migrations.js";
 export type {
   AuthOneConfig,
   AuthOneEmailConfig,
+  AuthOneGoogleProviderConfig,
+  AuthOneSocialProvidersConfig,
   D1DatabaseLike,
   D1PreparedStatementLike,
   OtpEmailType,

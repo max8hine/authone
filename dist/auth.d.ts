@@ -11,6 +11,9 @@ export declare function parseTrustedOrigins(raw: readonly string[] | string | un
 /**
  * Creates a request-scoped Better Auth instance backed by the caller's D1 binding and email config.
  * Do not cache this instance across requests because Worker bindings are per-request.
+ *
+ * Throws if required config is missing, including `socialProviders.google.clientId` or
+ * `socialProviders.google.clientSecret` when `socialProviders.google` is provided and not disabled (`enabled: false`).
  */
 export declare function createAuth(config: AuthOneConfig, request: Request): Auth;
 //# sourceMappingURL=auth.d.ts.map

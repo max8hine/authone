@@ -60,9 +60,41 @@ function buildTrustedOrigins(
   return [...origins];
 }
 
+function buildSocialProviders(config: AuthOneConfig): BetterAuthOptions["socialProviders"] | undefined {
+  const google = config.socialProviders?.google;
+  if (!google || google.enabled === false) {
+    return undefined;
+  }
+
+  const clientId = google.clientId?.trim();
+  if (!clientId) {
+    throw new Error("AuthOne: `socialProviders.google.clientId` is required when Google OAuth is enabled");
+  }
+
+  const clientSecret = google.clientSecret?.trim();
+  if (!clientSecret) {
+    throw new Error("AuthOne: `socialProviders.google.clientSecret` is required when Google OAuth is enabled");
+  }
+
+  const { clientId: _clientId, clientSecret: _clientSecret, redirectURI, ...rest } = google;
+  const trimmedRedirectURI = redirectURI?.trim();
+
+  return {
+    google: {
+      ...rest,
+      clientId,
+      clientSecret,
+      ...(trimmedRedirectURI ? { redirectURI: trimmedRedirectURI } : {}),
+    },
+  };
+}
+
 /**
  * Creates a request-scoped Better Auth instance backed by the caller's D1 binding and email config.
  * Do not cache this instance across requests because Worker bindings are per-request.
+ *
+ * Throws if required config is missing, including `socialProviders.google.clientId` or
+ * `socialProviders.google.clientSecret` when `socialProviders.google` is provided and not disabled (`enabled: false`).
  */
 export function createAuth(config: AuthOneConfig, request: Request): Auth {
   if (!config.db) {
@@ -124,6 +156,8 @@ export function createAuth(config: AuthOneConfig, request: Request): Auth {
       })
     : null;
 
+  const socialProviders = buildSocialProviders(config);
+
   return betterAuth<BetterAuthOptions>({
     database: config.db as unknown as BetterAuthOptions["database"],
     baseURL,
@@ -138,6 +172,7 @@ export function createAuth(config: AuthOneConfig, request: Request): Auth {
       enabled: emailPasswordEnabled,
       minPasswordLength,
     },
+    ...(socialProviders ? { socialProviders } : {}),
     plugins: emailOtpPlugin ? [emailOtpPlugin] : [],
   });
 }

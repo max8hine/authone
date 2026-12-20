@@ -1,3 +1,4 @@
+import type { BetterAuthOptions } from "better-auth";
 /**
  * Structural subset of a Cloudflare D1 prepared statement accepted by Better Auth's D1 dialect.
  * Avoids tying consumers to a specific `@cloudflare/workers-types` version.
@@ -55,6 +56,26 @@ export interface AuthOneEmailConfig {
         type: OtpEmailType;
     }) => Promise<void>;
 }
+type BetterAuthSocialProviders = NonNullable<BetterAuthOptions["socialProviders"]>;
+type BetterAuthGoogleOptions = Exclude<NonNullable<BetterAuthSocialProviders["google"]>, (...args: never[]) => unknown>;
+/**
+ * Google OAuth provider configuration forwarded to Better Auth's `socialProviders.google`.
+ * Extends Better Auth's Google provider options with explicit string `clientId` and `clientSecret`.
+ */
+export interface AuthOneGoogleProviderConfig extends Omit<BetterAuthGoogleOptions, "clientId" | "clientSecret"> {
+    /** Google OAuth client ID (`env.GOOGLE_CLIENT_ID`). Trimmed before use; required unless `enabled` is `false`. */
+    clientId: string;
+    /** Google OAuth client secret (`env.GOOGLE_CLIENT_SECRET`). Trimmed before use; required unless `enabled` is `false`. */
+    clientSecret: string;
+}
+/**
+ * Optional social OAuth providers forwarded to Better Auth.
+ * Additional Better Auth providers can be added here without breaking existing callers.
+ */
+export interface AuthOneSocialProvidersConfig {
+    /** Google OAuth configuration. Omit or set `enabled: false` to disable. */
+    google?: AuthOneGoogleProviderConfig;
+}
 export interface AuthOneConfig {
     /** Application D1 database binding (`env.DB`). */
     db: D1DatabaseLike;
@@ -89,7 +110,14 @@ export interface AuthOneConfig {
             max: number;
         };
     };
+    /**
+     * Optional social OAuth providers forwarded to Better Auth.
+     * When a provider object is supplied (and `enabled !== false`), string credentials are trimmed
+     * and `createAuth()` throws if `clientId` or `clientSecret` is missing or empty.
+     */
+    socialProviders?: AuthOneSocialProvidersConfig;
     /** Require `Sec-Fetch-Site` to be `same-origin` or `same-site` on non-GET requests in `handleAuthRequest`. Default: `true`. */
     protectCrossSiteRequests?: boolean;
 }
+export {};
 //# sourceMappingURL=types.d.ts.map

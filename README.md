@@ -7,7 +7,7 @@ Reusable authentication library built on [Better Auth](https://www.better-auth.c
 Pin a tagged release (recommended):
 
 ```bash
-pnpm add github:max8hine/authone#v0.1.0
+pnpm add github:max8hine/authone#v0.2.0
 ```
 
 Or track `main`:
@@ -59,7 +59,34 @@ For lower-level access to Better Auth's `auth.api` or custom middleware, call `c
 - `email`: `{ resendApiKey?, from?, replyTo?, sendVerificationOTP? }`. Note: `email.from` is required whenever `email.resendApiKey` is set.
 - `emailAndPassword`: `{ enabled?: boolean; minPasswordLength?: number }` (defaults: `true`, `8`).
 - `emailOTP`: `{ enabled?, otpLength?, expiresIn?, allowedAttempts?, rateLimit? }`.
+- `socialProviders`: Optional OAuth providers forwarded to Better Auth (currently `{ google?: AuthOneGoogleProviderConfig }`). When a provider object is passed (unless `enabled: false`), string credentials (`clientId`, `clientSecret`, and optional `redirectURI`) are trimmed and `createAuth()` throws if `clientId` or `clientSecret` is empty.
 - `protectCrossSiteRequests`: Block non-`GET` requests whose `Sec-Fetch-Site` is not `same-origin` or `same-site` in `handleAuthRequest` (default: `true`).
+
+### Google OAuth (`socialProviders.google`)
+
+Pass `socialProviders.google` to enable Better Auth social sign-in (`/api/auth/sign-in/social` and `/api/auth/callback/google`) through `handleAuthRequest()` or `createAuth()`:
+
+```ts
+handleAuthRequest(request, {
+  db: env.DB,
+  secret: env.BETTER_AUTH_SECRET,
+  baseURL: "https://myapp.com",
+  trustedOrigins: ["https://myapp.com"],
+  socialProviders: {
+    google: {
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
+      // Optional Better Auth Google options:
+      // redirectURI: "https://myapp.com/api/auth/callback/google",
+      // prompt: "select_account",
+      // accessType: "offline",
+      // scope: ["openid", "email", "profile"],
+    },
+  },
+});
+```
+
+Your app's D1 database must include the standard Better Auth `account` table columns: `providerId`, `accountId`, `accessToken`, `refreshToken`, `idToken`, and `scope` (all included in [`db/migrations/0001_better_auth.sql`](./db/migrations/0001_better_auth.sql)).
 
 ### Local development behavior
 

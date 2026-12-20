@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-20
+
+### Added
+- Optional `socialProviders` support on `AuthOneConfig` starting with `socialProviders.google` (`AuthOneSocialProvidersConfig`, `AuthOneGoogleProviderConfig`), forwarded to Better Auth in `createAuth()`.
+- Credential trimming and fail-fast validation for `socialProviders.google.clientId` and `socialProviders.google.clientSecret` when Google OAuth is configured and not disabled (`enabled: false`).
+- Unit tests covering Google OAuth configuration, local/HTTPS `/api/auth/sign-in/social` flows, omitted/disabled behavior, and missing credential validation.
+- README documentation for `socialProviders.google` and required Better Auth `account` table columns.
+
 ## [0.1.0] - 2026-12-15
 
 ### Added

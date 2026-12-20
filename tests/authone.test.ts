@@ -308,3 +308,140 @@ describe("Better Auth + D1 end-to-end flows", () => {
     );
   });
 });
+
+describe("socialProviders.google", () => {
+  test("wires trimmed Google OAuth options into Better Auth and handles local + HTTPS social sign-in", async () => {
+    const localConfig = makeConfig({
+      socialProviders: {
+        google: {
+          clientId: "  google-client-id.apps.googleusercontent.com  ",
+          clientSecret: "  google-client-secret  ",
+          prompt: "select_account",
+          accessType: "offline",
+          scope: ["openid", "email", "profile"],
+        },
+      },
+    });
+
+    const auth = createAuth(localConfig, new Request("http://localhost:5173/api/auth/sign-in/social"));
+    expect(auth.options.socialProviders?.google).toMatchObject({
+      clientId: "google-client-id.apps.googleusercontent.com",
+      clientSecret: "google-client-secret",
+      prompt: "select_account",
+      accessType: "offline",
+      scope: ["openid", "email", "profile"],
+    });
+
+    const localRes = await handleAuthRequest(
+      new Request("http://localhost:5173/api/auth/sign-in/social", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "http://localhost:5173",
+          "Sec-Fetch-Site": "same-origin",
+        },
+        body: JSON.stringify({ provider: "google", callbackURL: "/home" }),
+      }),
+      localConfig,
+    );
+    expect(localRes.status).toBe(200);
+    expect(localRes.headers.get("Cache-Control")).toBe("no-store");
+    const localCookie = localRes.headers.get("set-cookie") ?? "";
+    expect(localCookie.toLowerCase()).not.toContain("; secure");
+    const localBody = (await localRes.json()) as { url?: string; redirect?: boolean };
+    expect(localBody.redirect).toBe(true);
+    const localAuthUrl = new URL(localBody.url ?? "");
+    expect(localAuthUrl.origin).toBe("https://accounts.google.com");
+    expect(localAuthUrl.searchParams.get("client_id")).toBe("google-client-id.apps.googleusercontent.com");
+    expect(localAuthUrl.searchParams.get("redirect_uri")).toBe("http://localhost:5173/api/auth/callback/google");
+    expect(localAuthUrl.searchParams.get("prompt")).toBe("select_account");
+    expect(localAuthUrl.searchParams.get("access_type")).toBe("offline");
+    expect(localAuthUrl.searchParams.get("scope")).toContain("email");
+
+    const prodConfig = makeConfig({
+      baseURL: "https://myapp.example",
+      trustedOrigins: ["https://myapp.example"],
+      socialProviders: {
+        google: {
+          clientId: "  prod-client-id  ",
+          clientSecret: "  prod-client-secret  ",
+          redirectURI: "  https://myapp.example/api/auth/callback/google  ",
+        },
+      },
+    });
+    const prodRes = await handleAuthRequest(
+      new Request("https://myapp.example/api/auth/sign-in/social", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://myapp.example",
+          "Sec-Fetch-Site": "same-origin",
+        },
+        body: JSON.stringify({ provider: "google", callbackURL: "/home" }),
+      }),
+      prodConfig,
+    );
+    expect(prodRes.status).toBe(200);
+    const prodCookie = prodRes.headers.get("set-cookie") ?? "";
+    expect(prodCookie.toLowerCase()).toContain("secure");
+    const prodBody = (await prodRes.json()) as { url?: string };
+    const prodAuthUrl = new URL(prodBody.url ?? "");
+    expect(prodAuthUrl.searchParams.get("client_id")).toBe("prod-client-id");
+    expect(prodAuthUrl.searchParams.get("redirect_uri")).toBe("https://myapp.example/api/auth/callback/google");
+  });
+
+  test("omits socialProviders cleanly when unset or disabled", async () => {
+    const unsetAuth = createAuth(makeConfig(), new Request("http://localhost:5173"));
+    expect(unsetAuth.options.socialProviders).toBeUndefined();
+
+    const disabledConfig = makeConfig({
+      socialProviders: {
+        google: {
+          enabled: false,
+          clientId: "",
+          clientSecret: "",
+        },
+      },
+    });
+    const disabledAuth = createAuth(disabledConfig, new Request("http://localhost:5173"));
+    expect(disabledAuth.options.socialProviders).toBeUndefined();
+
+    const res = await handleAuthRequest(
+      new Request("http://localhost:5173/api/auth/sign-in/social", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "http://localhost:5173",
+          "Sec-Fetch-Site": "same-origin",
+        },
+        body: JSON.stringify({ provider: "google" }),
+      }),
+      disabledConfig,
+    );
+    expect(res.status).toBe(404);
+  });
+
+  test("fails fast when Google clientId or clientSecret is missing or whitespace", () => {
+    expect(() =>
+      createAuth(
+        makeConfig({
+          socialProviders: {
+            google: { clientId: "   ", clientSecret: "secret" },
+          },
+        }),
+        new Request("http://localhost:5173"),
+      ),
+    ).toThrow("`socialProviders.google.clientId` is required");
+
+    expect(() =>
+      createAuth(
+        makeConfig({
+          socialProviders: {
+            google: { clientId: "id", clientSecret: "   " },
+          },
+        }),
+        new Request("http://localhost:5173"),
+      ),
+    ).toThrow("`socialProviders.google.clientSecret` is required");
+  });
+});
